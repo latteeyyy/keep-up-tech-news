@@ -13,7 +13,7 @@ function sendDailyNews() {
 
     // 1. Slackに通知
     Logger.log('Slackにニュースを送信中...');
-    sendNewsToSlack(NEWS_SITES);
+    sendNewsToSlack(getNewsSites());
 
     // 2. スプレッドシートに今日のレコードを追加
     Logger.log('スプレッドシートにレコードを追加中...');

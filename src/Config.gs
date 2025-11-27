@@ -1,34 +1,35 @@
 /**
- * ニュースサイト一覧
+ * ニュースサイト一覧をスプレッドシートから取得
  *
- * このリストを編集して、通知したいニュースサイトを追加・変更できます
+ * スプレッドシートの「ニュースサイト」シートから読み込みます
+ * 1行目: ヘッダー (name, url)
+ * 2行目以降: データ
  */
-const NEWS_SITES = [
-  {
-    name: 'TechCrunch',
-    url: 'https://techcrunch.com/'
-  },
-  {
-    name: 'Hacker News',
-    url: 'https://news.ycombinator.com/'
-  },
-  {
-    name: 'The Verge',
-    url: 'https://www.theverge.com/tech'
-  },
-  {
-    name: 'Ars Technica',
-    url: 'https://arstechnica.com/'
-  },
-  {
-    name: 'Zenn',
-    url: 'https://zenn.dev/'
-  },
-  {
-    name: 'Qiita',
-    url: 'https://qiita.com/'
+function getNewsSites() {
+  const config = getSpreadsheetConfig();
+  const spreadsheet = SpreadsheetApp.openById(config.spreadsheetId);
+  const sheet = spreadsheet.getSheetByName('ニュースサイト');
+
+  if (!sheet) {
+    throw new Error('「ニュースサイト」シートが見つかりません。initializeNewsSitesSheet()を実行してシートを作成してください。');
   }
-];
+
+  // 2行目から最終行までのデータを取得（1行目はヘッダー）
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    throw new Error('ニュースサイトのデータがありません。スプレッドシートの「ニュースサイト」シートにデータを追加してください。');
+  }
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+
+  // 配列を { name, url } オブジェクトの配列に変換
+  return data
+    .filter(row => row[0] && row[1]) // 空行をスキップ
+    .map(row => ({
+      name: row[0],
+      url: row[1]
+    }));
+}
 
 /**
  * スプレッドシート設定を取得

@@ -96,3 +96,49 @@ function initializeSpreadsheet() {
     Logger.log('シートは既に存在します');
   }
 }
+
+/**
+ * ニュースサイトシートの初期化
+ * 初回セットアップ時に手動で実行する関数
+ *
+ * シート構造:
+ * | name | url |
+ *
+ * 既存のシートがある場合はスキップします（データの削除を防ぐため）
+ */
+function initializeNewsSitesSheet() {
+  const config = getSpreadsheetConfig();
+  const spreadsheet = SpreadsheetApp.openById(config.spreadsheetId);
+
+  // 既存のシートがあるかチェック
+  let sheet = spreadsheet.getSheetByName('ニュースサイト');
+  if (sheet) {
+    Logger.log('「ニュースサイト」シートは既に存在します。スキップします。');
+    return;
+  }
+
+  // 新しいシートを作成
+  sheet = spreadsheet.insertSheet('ニュースサイト');
+
+  // ヘッダー行を設定
+  sheet.getRange(1, 1, 1, 2).setValues([['name', 'url']]);
+  sheet.getRange(1, 1, 1, 2).setFontWeight('bold');
+
+  // デフォルトデータを設定
+  const defaultSites = [
+    ['TechCrunch', 'https://techcrunch.com/'],
+    ['Hacker News', 'https://news.ycombinator.com/'],
+    ['The Verge', 'https://www.theverge.com/tech'],
+    ['Ars Technica', 'https://arstechnica.com/'],
+    ['Zenn', 'https://zenn.dev/'],
+    ['Qiita', 'https://qiita.com/']
+  ];
+
+  sheet.getRange(2, 1, defaultSites.length, 2).setValues(defaultSites);
+
+  // 列幅を調整
+  sheet.setColumnWidth(1, 150); // name列
+  sheet.setColumnWidth(2, 300); // url列
+
+  Logger.log('「ニュースサイト」シートを初期化しました');
+}
