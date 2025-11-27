@@ -1,0 +1,19 @@
+# clasp
+.clasp.json
+.clasprc.json
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+
+# MacOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Build output
+dist/
