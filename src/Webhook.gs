@@ -46,8 +46,12 @@ function handleBlockAction(payload) {
   if (action.action_id === 'mark_as_read') {
     const date = action.value; // ボタンに埋め込んだ日付
     const responseUrl = payload.response_url;
+    const messageTs = payload.message.ts; // メッセージのタイムスタンプ
+    const channelId = payload.channel.id; // チャンネルID
     console.log('日付: ' + date);
     console.log('responseUrl: ' + responseUrl);
+    console.log('messageTs: ' + messageTs);
+    console.log('channelId: ' + channelId);
 
     // スプレッドシートを更新
     console.log('markAsRead実行開始');
@@ -55,9 +59,9 @@ function handleBlockAction(payload) {
     console.log('markAsRead結果: ' + success);
 
     if (success) {
-      // Slackメッセージを「読了済み」に更新
+      // Slackメッセージを「読了済み」に更新（ボタン無効化 + リアクション追加）
       console.log('updateMessageAsRead実行開始');
-      updateMessageAsRead(responseUrl, date);
+      updateMessageAsRead(responseUrl, date, messageTs, channelId);
       console.log(`${date} の読了処理が完了しました`);
     } else {
       console.log(`${date} のレコードが見つからず、読了処理に失敗しました`);

@@ -6,7 +6,7 @@ function sendNewsToSlack(newsSites) {
   const channelId = getSlackChannelId();
   const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
 
-  const blocks = buildSlackBlocks(newsSites, today);
+  const blocks = buildSlackBlocks(newsSites, today, false);
 
   const payload = {
     channel: channelId,
@@ -46,9 +46,26 @@ function sendNewsToSlack(newsSites) {
 /**
  * Slack Block Kitでメッセージブロックを構築
  */
-function buildSlackBlocks(newsSites, date) {
+function buildSlackBlocks(newsSites, date, disabled) {
   // ニュースサイトのリストを箇条書き形式で作成
   const newsListText = newsSites.map(site => `• <${site.url}|*${site.name}*>`).join('\n');
+
+  const buttonElement = {
+    type: 'button',
+    text: {
+      type: 'plain_text',
+      text: '読了チェック'
+    },
+    style: 'primary',
+    action_id: 'mark_as_read',
+    value: date
+  };
+
+  // ボタンを無効化する場合
+  if (disabled) {
+    buttonElement.style = undefined; // disabledの場合はstyleを削除
+    buttonElement.text.text = '読了済み';
+  }
 
   const blocks = [
     {
@@ -61,18 +78,7 @@ function buildSlackBlocks(newsSites, date) {
     {
       type: 'actions',
       block_id: `news_read_${date}`,
-      elements: [
-        {
-          type: 'button',
-          text: {
-            type: 'plain_text',
-            text: '読了チェック'
-          },
-          style: 'primary',
-          action_id: 'mark_as_read',
-          value: date
-        }
-      ]
+      elements: [buttonElement]
     }
   ];
 
@@ -80,36 +86,59 @@ function buildSlackBlocks(newsSites, date) {
 }
 
 /**
- * メッセージを「読了済み」に更新
+ * メッセージを「読了済み」に更新（ボタンを無効化してリアクションを追加）
  */
-function updateMessageAsRead(responseUrl, date) {
-  const blocks = [
-    {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: '📰 *読了済み*\n\nお疲れ様でした！'
-      }
-    }
-  ];
+function updateMessageAsRead(responseUrl, date, messageTs, channelId) {
+  const botToken = getSlackBotToken();
+  const newsSites = getNewsSites();
 
-  const payload = {
+  // 1. ボタンを無効化したブロックを生成
+  const blocks = buildSlackBlocks(newsSites, date, true);
+
+  const updatePayload = {
     replace_original: true,
     blocks: blocks
   };
 
-  const options = {
+  const updateOptions = {
     method: 'post',
     contentType: 'application/json',
-    payload: JSON.stringify(payload),
+    payload: JSON.stringify(updatePayload),
     muteHttpExceptions: true
   };
 
   try {
-    UrlFetchApp.fetch(responseUrl, options);
-    Logger.log('メッセージを読了済みに更新しました');
+    // ボタンを無効化
+    UrlFetchApp.fetch(responseUrl, updateOptions);
+    console.log('ボタンを無効化しました');
+
+    // 2. リアクションを追加
+    const reactionPayload = {
+      channel: channelId,
+      timestamp: messageTs,
+      name: 'white_check_mark'
+    };
+
+    const reactionOptions = {
+      method: 'post',
+      contentType: 'application/json',
+      headers: {
+        'Authorization': `Bearer ${botToken}`
+      },
+      payload: JSON.stringify(reactionPayload),
+      muteHttpExceptions: true
+    };
+
+    const reactionResponse = UrlFetchApp.fetch('https://slack.com/api/reactions.add', reactionOptions);
+    const reactionResult = JSON.parse(reactionResponse.getContentText());
+
+    if (reactionResult.ok) {
+      console.log('リアクションを追加しました');
+    } else {
+      console.log(`リアクション追加に失敗: ${reactionResult.error}`);
+    }
   } catch (error) {
-    Logger.log(`メッセージ更新中にエラーが発生しました: ${error}`);
+    console.log(`メッセージ更新中にエラーが発生しました: ${error}`);
     throw error;
   }
 }
