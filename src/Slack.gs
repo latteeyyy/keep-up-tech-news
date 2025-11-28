@@ -11,7 +11,9 @@ function sendNewsToSlack(newsSites) {
   const payload = {
     channel: channelId,
     text: `📰 ${today} の技術ニュース`,
-    blocks: blocks
+    blocks: blocks,
+    unfurl_links: false,
+    unfurl_media: false
   };
 
   const options = {
@@ -45,53 +47,34 @@ function sendNewsToSlack(newsSites) {
  * Slack Block Kitでメッセージブロックを構築
  */
 function buildSlackBlocks(newsSites, date) {
-  const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy年MM月dd日');
+  // ニュースサイトのリストを箇条書き形式で作成
+  const newsListText = newsSites.map(site => `• <${site.url}|*${site.name}*>`).join('\n');
 
   const blocks = [
     {
-      type: 'header',
+      type: 'section',
       text: {
-        type: 'plain_text',
-        text: `📰 ${today} の技術ニュース`
+        type: 'mrkdwn',
+        text: `📰 今日のニュースをチェックしましょう！\n\n${newsListText}`
       }
     },
     {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: '今日もチェックしておきたいニュースサイトです:'
-      }
+      type: 'actions',
+      block_id: `news_read_${date}`,
+      elements: [
+        {
+          type: 'button',
+          text: {
+            type: 'plain_text',
+            text: '読了チェック'
+          },
+          style: 'primary',
+          action_id: 'mark_as_read',
+          value: date
+        }
+      ]
     }
   ];
-
-  // ニュースサイトのリスト
-  newsSites.forEach((site, index) => {
-    blocks.push({
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `${index + 1}. <${site.url}|*${site.name}*>`
-      }
-    });
-  });
-
-  // 読了ボタン
-  blocks.push({
-    type: 'actions',
-    block_id: `news_read_${date}`,
-    elements: [
-      {
-        type: 'button',
-        text: {
-          type: 'plain_text',
-          text: '✅ 読了をチェック'
-        },
-        style: 'primary',
-        action_id: 'mark_as_read',
-        value: date
-      }
-    ]
-  });
 
   return blocks;
 }
@@ -100,21 +83,12 @@ function buildSlackBlocks(newsSites, date) {
  * メッセージを「読了済み」に更新
  */
 function updateMessageAsRead(responseUrl, date) {
-  const today = Utilities.formatDate(new Date(date), 'Asia/Tokyo', 'yyyy年MM月dd日');
-
   const blocks = [
-    {
-      type: 'header',
-      text: {
-        type: 'plain_text',
-        text: `📰 ${today} の技術ニュース`
-      }
-    },
     {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: '✅ *読了済み*\n\nお疲れ様でした！'
+        text: '📰 *読了済み*\n\nお疲れ様でした！'
       }
     }
   ];
